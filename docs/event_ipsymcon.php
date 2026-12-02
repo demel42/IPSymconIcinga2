@@ -46,6 +46,7 @@ if ($mode == '') {
 
 $postdata = $options;
 $postdata['proc'] = 'event';
+unset($postdata['webhook_user'], $postdata['webhook_password']);
 
 $url = (isset($options['https']) && $options['https'] ? 'https' : 'http') . '://' . $ipsymcon_host . ':' . $ipsymcon_port . '/hook/Icinga2';
 

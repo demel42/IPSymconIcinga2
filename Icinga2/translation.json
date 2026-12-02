@@ -21,6 +21,8 @@
 
 			"Webhook": "Webhook",
 			"Access to webhook": "Zugriff auf den Webhook",
+			"Warning: without user and password the webhook is accessible to anyone (e.g. via the Connect address)!":
+				"Achtung: ohne Benutzer und Passwort ist der Webhook für jeden erreichbar (z. B. über die Connect-Adresse)!",
 			"User": "Benutzer",
 			"Password": "Passwort",
 			"script for webhook to use for ...": "Script für Webhook zur Verwendung als ...",

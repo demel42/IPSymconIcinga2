@@ -42,7 +42,7 @@ class Icinga2 extends IPSModule
         $this->RegisterPropertyInteger('event_script', 0);
         $this->RegisterPropertyInteger('notify_script', 0);
 
-        $this->RegisterPropertyInteger('update_interval', '60');
+        $this->RegisterPropertyInteger('update_interval', 60);
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
@@ -159,7 +159,10 @@ class Icinga2 extends IPSModule
             if ($hook != '') {
                 $this->RegisterHook($hook);
             }
-            $this->SetUpdateInterval();
+            $module_disable = $this->ReadPropertyBoolean('module_disable');
+            if ($module_disable == false) {
+                $this->SetUpdateInterval();
+            }
         }
     }
 
@@ -216,9 +219,20 @@ class Icinga2 extends IPSModule
             'caption' => 'Access configuration',
         ];
 
+        $hook_user = $this->ReadPropertyString('hook_user');
+        $hook_password = $this->ReadPropertyString('hook_password');
+        $hook_unprotected = $this->ReadPropertyString('hook') != '' && ($hook_user == '' || $hook_password == '');
+
         $formElements[] = [
-            'type'    => 'ExpansionPanel',
-            'items'   => [
+            'type'     => 'ExpansionPanel',
+            'expanded' => $hook_unprotected,
+            'items'    => [
+                [
+                    'type'    => 'Label',
+                    'bold'    => true,
+                    'visible' => $hook_unprotected,
+                    'caption' => 'Warning: without user and password the webhook is accessible to anyone (e.g. via the Connect address)!'
+                ],
                 [
                     'type'    => 'Label',
                     'caption' => 'Access to webhook'
@@ -292,7 +306,7 @@ class Icinga2 extends IPSModule
             'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "UpdateStatus", "");',
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;
@@ -467,7 +481,8 @@ class Icinga2 extends IPSModule
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            $result = '';
+            return $this->GetStatus();
         }
 
         $host = $this->ReadPropertyString('host');
@@ -499,7 +514,7 @@ class Icinga2 extends IPSModule
             $header[] = 'X-HTTP-Method-Override: GET';
         }
 
-        $this->SendDebug(__FUNCTION__, 'http: url=' . $url . ', mode=' . $mode . ' auth=' . $user . ':' . $password, 0);
+        $this->SendDebug(__FUNCTION__, 'http: url=' . $url . ', mode=' . $mode . ', auth=' . $this->MaskSecrets($user . ':' . $password, [$password]), 0);
         $this->SendDebug(__FUNCTION__, '  header=' . print_r($header, true), 0);
         if ($postdata != '') {
             $this->SendDebug(__FUNCTION__, '  postdata=' . $postdata, 0);
@@ -560,8 +575,9 @@ class Icinga2 extends IPSModule
                 $err = 'got http-code ' . $httpcode . ' (' . $this->HttpCode2Text($httpcode) . ')';
             }
         } else {
-            $result = json_decode($cdata, true);
-            if ($result == '') {
+            $result = @json_decode((string) $cdata, true);
+            if (is_array($result) == false) {
+                $result = '';
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             }
@@ -573,6 +589,34 @@ class Icinga2 extends IPSModule
         }
 
         return $statuscode;
+    }
+
+    // Nummer der aktuellsten Meldung im Ringpuffer, false falls nicht verfügbar
+    private function GetSnapshotCounter()
+    {
+        if (function_exists('IPS_GetSnapshotChanges') == false) {
+            return false;
+        }
+        $r = @IPS_GetSnapshotChanges(0);
+        $snapshot = @json_decode((string) $r, true);
+        if (is_array($snapshot) == false) {
+            return false;
+        }
+        return $snapshot[0]['TimeStamp'] ?? false;
+    }
+
+    // Meldungen seit $counter, false bei Fehler (z. B. Ringpuffer übergelaufen, Neustart)
+    private function GetSnapshotChanges(int $counter)
+    {
+        if (function_exists('IPS_GetSnapshotChanges') == false) {
+            return false;
+        }
+        $r = @IPS_GetSnapshotChanges($counter);
+        $snapshot = @json_decode((string) $r, true);
+        if (is_array($snapshot) == false) {
+            return false;
+        }
+        return $snapshot;
     }
 
     protected function PerformCheck($jdata)
@@ -588,7 +632,7 @@ class Icinga2 extends IPSModule
             return $ret;
         }
 
-        $mode = isset($_POST['mode']) ? $_POST['mode'] : '';
+        $mode = $_POST['mode'] ?? '';
         if ($mode != 'status') {
             return false;
         }
@@ -596,6 +640,7 @@ class Icinga2 extends IPSModule
         $now = time();
 
         $counter = false;
+        $tstamp = 0;
         $n_messages = 0;
         $n_updates = 0;
         $n_logs = 0;
@@ -605,67 +650,65 @@ class Icinga2 extends IPSModule
         $d = $this->GetBuffer('snapshot');
         $this->SendDebug(__FUNCTION__, 'GetBuffer(snapshot)=' . $d, 0);
         if ($d != false) {
-            $j = json_decode($d, true);
+            $j = @json_decode($d, true);
             if ($j != false) {
-                $counter = $j['counter'];
-                $tstamp = $j['tstamp'];
+                $counter = $j['counter'] ?? false;
+                $tstamp = (int) ($j['tstamp'] ?? 0);
             }
         }
-        if ($counter == false) {
-            $r = IPS_GetSnapshotChanges(0);
-            $snapshot = json_decode($r, true);
-            $counter = $snapshot[0]['TimeStamp'];
+        // messages/s ergibt sich aus der Differenz der fortlaufenden Meldungsnummer, auch wenn der Ringpuffer
+        // inzwischen übergelaufen ist; updates/s und logs/s nur, wenn die Meldungen noch im Ringpuffer stehen
+        $old_counter = $counter;
+        $snapshot = false;
+        if ($old_counter !== false) {
+            $snapshot = $this->GetSnapshotChanges((int) $old_counter);
+            if ($snapshot === false) {
+                $this->SendDebug(__FUNCTION__, 'unable to get snapshot (#' . $old_counter . '), only messages/s', 0);
+                $counter = false;
+            } else {
+                foreach ($snapshot as $obj) {
+                    $id = (int) ($obj['Message'] ?? 0);
+                    $base_n = floor($id / 100) * 100;
+                    switch ($base_n) {
+                        case IPS_LOGMESSAGE:
+                            $n_logs++;
+                            break;
+                        case IPS_VARIABLEMESSAGE:
+                            $n_updates++;
+                            break;
+                    }
+                }
+                $n = count($snapshot);
+                if ($n > 0) {
+                    $counter = $snapshot[$n - 1]['TimeStamp'] ?? $counter;
+                }
+            }
+        }
+        if ($counter === false) {
+            $counter = $this->GetSnapshotCounter();
+        }
+        if ($counter === false) {
+            $this->SendDebug(__FUNCTION__, 'snapshot not available, skip rates', 0);
+            $this->SetBuffer('snapshot', '');
         } else {
-            @$r = IPS_GetSnapshotChanges($counter);
-            if ($r == false) {
-                $this->SendDebug(__FUNCTION__, 'unable to get snapshot (#' . $counter . '), resetting', 0);
-                // $this->LogMessage('unable to get snapshot (#' . $counter . '), resetting', KL_NOTIFY);
-                $this->SetBuffer('snapshot', '');
-                $r = IPS_GetSnapshotChanges(0);
-                $snapshot = json_decode($r, true);
-                $counter = $snapshot[0]['TimeStamp'];
-                @$r = IPS_GetSnapshotChanges($counter);
-                if ($r == false) {
-                    $this->SendDebug(__FUNCTION__, 'unable to get snapshot (#' . $counter . '), reset failed', 0);
-                    // $this->LogMessage('unable to get snapshot (#' . $counter . '), reset failed', KL_NOTIFY);
-                    return;
-                }
-            }
-            $snapshot = json_decode($r, true);
-            $n_messages = count($snapshot);
-            foreach ($snapshot as $obj) {
-                $id = $obj['Message'];
-                $base_n = floor($id / 100) * 100;
-                switch ($base_n) {
-                    case IPS_LOGMESSAGE:
-                        $n_logs++;
-                        break;
-                    case IPS_VARIABLEMESSAGE:
-                        $n_updates++;
-                        break;
-                }
-            }
-            if ($n_messages > 0) {
-                $counter = $snapshot[$n_messages - 1]['TimeStamp'];
-                $dif = $now - $tstamp;
-                if ($dif > 0) {
-                    $mps = floor($n_messages / $dif * 100) / 100;
+            $dif = $now - $tstamp;
+            // nach einem Neustart von IP-Symcon beginnt die Meldungsnummer neu
+            if ($old_counter !== false && $counter >= $old_counter && $dif > 0) {
+                $n_messages = $counter - $old_counter;
+                $mps = floor($n_messages / $dif * 100) / 100;
+                if ($snapshot !== false) {
                     $ups = floor($n_updates / $dif * 100) / 100;
                     $lps = floor($n_logs / $dif * 100) / 100;
-                } else {
-                    $mps = $n_messages;
-                    $ups = $n_updates;
-                    $lps = $n_logs;
                 }
             }
+            $j = [
+                'counter'=> $counter,
+                'tstamp' => $now
+            ];
+            $d = json_encode($j);
+            $this->SetBuffer('snapshot', $d);
+            $this->SendDebug(__FUNCTION__, 'SetBuffer(snapshot)=' . $d, 0);
         }
-        $j = [
-            'counter'=> $counter,
-            'tstamp' => $now
-        ];
-        $d = json_encode($j);
-        $this->SetBuffer('snapshot', $d);
-        $this->SendDebug(__FUNCTION__, 'SetBuffer(snapshot)=' . $d, 0);
 
         $startTime = IPS_GetKernelStartTime();
 
@@ -719,7 +762,7 @@ class Icinga2 extends IPSModule
         $scriptError = 0;
         foreach ($scriptList as $id) {
             $script = IPS_GetScript($id);
-            if (!$script['ScriptIsBroken']) {
+            if ($script['ScriptIsBroken'] == false) {
                 continue;
             }
             $scriptError++;
@@ -734,12 +777,12 @@ class Icinga2 extends IPSModule
             $obj = IPS_GetObject($id);
             $ok = true;
             $pid = $obj['ParentID'];
-            if ($pid != 0 && !IPS_ObjectExists($pid)) {
+            if ($pid != 0 && IPS_ObjectExists($pid) == false) {
                 $ok = false;
             }
             $cids = $obj['ChildrenIDs'];
             foreach ($cids as $cid) {
-                if (!IPS_ObjectExists($cid)) {
+                if (IPS_ObjectExists($cid) == false) {
                     $ok = false;
                 }
             }
@@ -899,34 +942,38 @@ class Icinga2 extends IPSModule
 
     protected function ProcessHookData()
     {
-        $this->SendDebug(__FUNCTION__, '_SERVER=' . print_r($_SERVER, true), 0);
-        $this->SendDebug(__FUNCTION__, '_POST=' . print_r($_POST, true), 0);
+        $hook_user = $this->ReadPropertyString('hook_user');
+        $hook_password = $this->ReadPropertyString('hook_password');
 
-        $root = realpath(__DIR__);
-        $uri = $_SERVER['REQUEST_URI'];
+        $this->SendDebug(__FUNCTION__, '_SERVER=' . $this->MaskSecrets($_SERVER, [$hook_password]), 0);
+        $this->SendDebug(__FUNCTION__, '_POST=' . $this->MaskSecrets($_POST, [$hook_password], ['webhook_user']), 0);
+
+        if ($this->ReadPropertyBoolean('module_disable')) {
+            $this->SendDebug(__FUNCTION__, 'instance is disabled', 0);
+            http_response_code(503);
+            die('Instance is disabled!');
+        }
+
+        $uri = $_SERVER['REQUEST_URI'] ?? '';
         if (substr($uri, -1) == '/') {
             http_response_code(404);
             die('File not found!');
         }
-        $hook_user = $this->ReadPropertyString('hook_user');
-        $hook_password = $this->ReadPropertyString('hook_password');
         if ($hook_user != '' || $hook_password != '') {
-            if (!isset($_SERVER['PHP_AUTH_USER'])) {
-                $_SERVER['PHP_AUTH_USER'] = '';
-            }
-            if (!isset($_SERVER['PHP_AUTH_PW'])) {
-                $_SERVER['PHP_AUTH_PW'] = '';
-            }
-
-            if (($_SERVER['PHP_AUTH_USER'] != $hook_user) || ($_SERVER['PHP_AUTH_PW'] != $hook_password)) {
+            $auth_user = (string) ($_SERVER['PHP_AUTH_USER'] ?? '');
+            $auth_pw = (string) ($_SERVER['PHP_AUTH_PW'] ?? '');
+            if (hash_equals($hook_user, $auth_user) == false || hash_equals($hook_password, $auth_pw) == false) {
                 header('WWW-Authenticate: Basic Realm="Icinga2 WebHook"');
                 header('HTTP/1.0 401 Unauthorized');
                 echo 'Authorization required';
                 return;
             }
         }
+        // ältere Plugin-Scripte schicken die WebHook-Zugangsdaten auch als POST-Felder mit
+        unset($_POST['webhook_user'], $_POST['webhook_password']);
+
         if ($uri == $this->ReadPropertyString('hook')) {
-            $proc = isset($_POST['proc']) ? $_POST['proc'] : '';
+            $proc = $_POST['proc'] ?? '';
             $this->SendDebug(__FUNCTION__, 'proc: ' . $proc, 0);
             switch ($proc) {
                 case 'check':
@@ -968,8 +1015,8 @@ class Icinga2 extends IPSModule
     public function Query4Host(string $hosts)
     {
         if ($hosts != '') {
-            $h = json_decode($hosts);
-            if ($h == '') {
+            $h = @json_decode($hosts, true);
+            if (is_array($h) == false) {
                 $h = [$hosts];
             }
             $query = [
@@ -988,8 +1035,8 @@ class Icinga2 extends IPSModule
     public function Query4Service(string $services, string $hosts)
     {
         if ($services != '') {
-            $s = json_decode($services);
-            if ($s == '') {
+            $s = @json_decode($services, true);
+            if (is_array($s) == false) {
                 $s = [$services];
             }
         } else {
@@ -997,8 +1044,8 @@ class Icinga2 extends IPSModule
         }
 
         if ($hosts != '') {
-            $h = json_decode($hosts);
-            if ($h == '') {
+            $h = @json_decode($hosts, true);
+            if (is_array($h) == false) {
                 $h = [$hosts];
             }
         } else {
