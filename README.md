@@ -105,7 +105,7 @@ Das Ergebnis ist eine JSNO-Stuktur.
 | HTTPS verwenden         | boolean | true         | Zugriff auf Icinga per HTTPS |
 | API-Benutzer            | string  |              | Icinga-API-Benutzer |
 | API-Passwort            | string  |              | Passwort des API-Benutzer |
-| Benutzer                | string  |              | optionaler Benutzer für den Zugriff auf den WebHook (dringend empfohlen, ohne Benutzer/Passwort ist der WebHook ungeschützt; das Formular weist dann darauf hin). In den Icinga-Kommandos als `webhook_user`/`webhook_password` angeben |
+| Benutzer                | string  |              | optionaler Benutzer für den Zugriff auf den WebHook (dringend empfohlen, ohne Benutzer/Passwort ist der WebHook ungeschützt; das Formular weist dann oben, direkt unter der Titelzeile, darauf hin). In den Icinga-Kommandos als `webhook_user`/`webhook_password` angeben |
 | Passwort                | string  |              | Passwort des WebHook-Benutzers |
 | Check-Script            | string  |              | optionales Script für eigene Checks |
 | Notify-Script           | string  |              | Script für die Abarbeitung von Icinga-Benachrichtigungen |

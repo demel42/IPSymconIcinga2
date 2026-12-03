@@ -1,5 +1,8 @@
 # Versions-Historie
 
+- 1.18.1 @ 03.12.2026 08:00
+  - Änderung: Warnung bei ungeschütztem WebHook (ohne Benutzer/Passwort) steht jetzt oben im Formular direkt unter der Titelzeile statt im Panel "Webhook"
+
 - 1.18 @ 02.12.2026 15:35
   - Fix: Update-Intervall beim Systemstart nur noch bei aktiver Instanz gesetzt
   - Fix: WebHook vergleicht Benutzer/Passwort zeitkonstant und strikt (`hash_equals()`)

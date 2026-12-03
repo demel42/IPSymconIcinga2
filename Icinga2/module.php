@@ -181,6 +181,18 @@ class Icinga2 extends IPSModule
             return $formElements;
         }
 
+        $hook_user = $this->ReadPropertyString('hook_user');
+        $hook_password = $this->ReadPropertyString('hook_password');
+        $hook_unprotected = $this->ReadPropertyString('hook') != '' && ($hook_user == '' || $hook_password == '');
+
+        if ($hook_unprotected) {
+            $formElements[] = [
+                'type'    => 'Label',
+                'bold'    => true,
+                'caption' => 'Attention: the webhook is currently not protected by user and password and therefore accessible to anyone (e.g. via the Connect address)!'
+            ];
+        }
+
         $formElements[] = [
             'type'    => 'CheckBox',
             'name'    => 'module_disable',
@@ -219,20 +231,10 @@ class Icinga2 extends IPSModule
             'caption' => 'Access configuration',
         ];
 
-        $hook_user = $this->ReadPropertyString('hook_user');
-        $hook_password = $this->ReadPropertyString('hook_password');
-        $hook_unprotected = $this->ReadPropertyString('hook') != '' && ($hook_user == '' || $hook_password == '');
-
         $formElements[] = [
             'type'     => 'ExpansionPanel',
             'expanded' => $hook_unprotected,
             'items'    => [
-                [
-                    'type'    => 'Label',
-                    'bold'    => true,
-                    'visible' => $hook_unprotected,
-                    'caption' => 'Warning: without user and password the webhook is accessible to anyone (e.g. via the Connect address)!'
-                ],
                 [
                     'type'    => 'Label',
                     'caption' => 'Access to webhook'
