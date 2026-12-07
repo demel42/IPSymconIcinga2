@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 1.18.2 @ 07.12.2026 10:59
+  - Fix: Schreibfehler in der Dokumentation
+  - interne Änderungen
+    - GitHub-Action (Style-Check) entfernt
+
 - 1.18.1 @ 03.12.2026 08:00
   - Änderung: Warnung bei ungeschütztem WebHook (ohne Benutzer/Passwort) steht jetzt oben im Formular direkt unter der Titelzeile statt im Panel "Webhook"
 

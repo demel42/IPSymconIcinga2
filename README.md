@@ -29,7 +29,7 @@ Durch die Verwendung eines Docker-Containers (ich habe diesen https://hub.docker
 Das Modul erlaubt eine Verbindung mit Icinga2 in beide Richtungen:
 
 ### Check-Command
-єs steht ein Check-Command zur Verfügung, um von Icinga aus die Funktionsfähighkeit von IP-Symcon dezidiert zu überprüfen.
+Es steht ein Check-Command zur Verfügung, um von Icinga aus die Funktionsfähighkeit von IP-Symcon dezidiert zu überprüfen.
 Es gibt einen Standard-Test, der so eingesetzt, aber auvh durch ein eigenes Script ersetzt werden kann.
 
 ### Notification-Command
@@ -38,7 +38,7 @@ Es muss ein entsprechendes Script angeben werden, mit Hilfe dessen die  Benachri
 
 ### Event-Command
 Es steht ein Event-Command zur Verfügung, um bei in Icinga erkannten Fehlerzuständen über IP-Symcon Aktionen durchführen zu können.
-Eѕ muss ein entsprechendes Script angeben werden, damit Aktionen durchgeführt werden, ein Beispiel findet sich im Verzeichnis _docs_.
+Es muss ein entsprechendes Script angeben werden, damit Aktionen durchgeführt werden, ein Beispiel findet sich im Verzeichnis _docs_.
 
 ### API-Interface
 Ein einfaches Interface zu der Icinga-API ermöglicht es, beliebige Informationen aus Icinga abrufen zu können.
@@ -88,7 +88,7 @@ Abfrage von Daten einem/einer Liste von Hosts.
 Das Ergebnis ist eine JSNO-Stuktur.
 
 `variant Icinga2_Query4Service(int $InstanzID, string $services, string $hosts)`<br>
-Abfrage von Daten einem/einer Liste von Serviceis, optiona æingeschränkt auf bestimmte Hosts.
+Abfrage von Daten einem/einer Liste von Services, optional eingeschränkt auf bestimmte Hosts.
 
 Das Ergebnis ist eine JSNO-Stuktur.
 
