@@ -44,10 +44,10 @@ class Icinga2 extends IPSModule
 
         $this->RegisterPropertyInteger('update_interval', 60);
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
 
         $this->RegisterTimer('UpdateStatus', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "UpdateStatus", "");');
 
@@ -96,6 +96,11 @@ class Icinga2 extends IPSModule
     {
         parent::ApplyChanges();
 
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
+
         $propertyNames = ['check_script', 'event_script', 'notify_script'];
         $this->MaintainReferences($propertyNames);
 
@@ -118,19 +123,19 @@ class Icinga2 extends IPSModule
         }
 
         $vpos = 0;
-        $this->MaintainVariable('BootTime', $this->Translate('Boot time'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('BootTime', $this->Translate('Boot time'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
 
         $vpos = 10;
-        $this->MaintainVariable('HostsUp', $this->Translate('hosts with state UP'), VARIABLETYPE_INTEGER, '', $vpos++, true);
-        $this->MaintainVariable('HostsDown', $this->Translate('hosts with state DOWN'), VARIABLETYPE_INTEGER, '', $vpos++, true);
+        $this->CommonMaintainVariable('HostsUp', $this->Translate('hosts with state UP'), VARIABLETYPE_INTEGER, '', $vpos++, true);
+        $this->CommonMaintainVariable('HostsDown', $this->Translate('hosts with state DOWN'), VARIABLETYPE_INTEGER, '', $vpos++, true);
 
         $vpos = 20;
-        $this->MaintainVariable('ServicesOk', $this->Translate('services with state OK'), VARIABLETYPE_INTEGER, '', $vpos++, true);
-        $this->MaintainVariable('ServicesWarning', $this->Translate('services with state WARNING'), VARIABLETYPE_INTEGER, '', $vpos++, true);
-        $this->MaintainVariable('ServicesCritical', $this->Translate('services with state CRITICAL'), VARIABLETYPE_INTEGER, '', $vpos++, true);
+        $this->CommonMaintainVariable('ServicesOk', $this->Translate('services with state OK'), VARIABLETYPE_INTEGER, '', $vpos++, true);
+        $this->CommonMaintainVariable('ServicesWarning', $this->Translate('services with state WARNING'), VARIABLETYPE_INTEGER, '', $vpos++, true);
+        $this->CommonMaintainVariable('ServicesCritical', $this->Translate('services with state CRITICAL'), VARIABLETYPE_INTEGER, '', $vpos++, true);
 
         $vpos = 100;
-        $this->MaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
 
         $module_disable = $this->ReadPropertyBoolean('module_disable');
         if ($module_disable) {
@@ -148,6 +153,18 @@ class Icinga2 extends IPSModule
             }
             $this->SetUpdateInterval();
         }
+    }
+
+    public function Migrate($JSONData)
+    {
+        parent::Migrate($JSONData);
+
+        $data = $this->MigrateDecode($JSONData);
+        if ($data == false) {
+            return '';
+        }
+        $changed = $this->MigratePresentationProperty($data);
+        return $changed ? $this->MigrateEncode($data) : '';
     }
 
     public function MessageSink($tstamp, $senderID, $message, $data)
@@ -280,6 +297,10 @@ class Icinga2 extends IPSModule
             'suffix'  => 'Seconds'
         ];
 
+        $formElements[] = $this->GetPresentationFormItem();
+
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements(true));
+
         return $formElements;
     }
 
@@ -290,7 +311,7 @@ class Icinga2 extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -308,7 +329,15 @@ class Icinga2 extends IPSModule
             'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "UpdateStatus", "");',
         ];
 
-        $formActions[] = $this->GetInformationFormAction(true);
+        $formActions[] = [
+            'type'     => 'ExpansionPanel',
+            'caption'  => 'Expert area',
+            'expanded' => false,
+            'items'    => [
+                $this->GetInformationFormItem(),
+            ],
+        ];
+
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

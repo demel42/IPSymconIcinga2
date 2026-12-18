@@ -1,6 +1,6 @@
 # IPSymconIcinga2
 
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.2+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -47,7 +47,7 @@ Das Implementierung beshränkt sich auf die Abfrage von Objekt-Daten, die vielf�
 
 ## 2. Voraussetzungen
 
- - IP-Symcon ab Version 6.2
+ - IP-Symcon ab Version 8.0
  - Icinga2-Instanz mit aktivertem API-Zugrif
 
 ## 3. Installation
@@ -112,7 +112,10 @@ Das Ergebnis ist eine JSNO-Stuktur.
 | Event-Script            | string  |              | Script für die Abarbeitung von Icinga-Ereignissen |
 | Aktualisiere Status ... | integer | 60           | Aktualisierungsintervall, Angabe in Sekunden |
 
-Im Panel _Information_ können Zugangsdaten im Debug für eine begrenzte Zeit unmaskiert angezeigt werden (_Geheimnisse im Debug anzeigen_); standardmäßig werden sie durch `***` ersetzt.
+_Darstellungen statt Variablenprofilen_ (ab Symcon 9.0): die Variablen mit Standardprofilen (`~UnixTimestamp`) erhalten statt des Variablenprofils eine passende Darstellung.
+Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
+
+Im Panel _Protokollierung und Debug_ können Zugangsdaten im Debug für eine begrenzte Zeit unmaskiert angezeigt werden (_Geheimnisse im Debug anzeigen_); standardmäßig werden sie durch `***` ersetzt.
 
 #### Schaltflächen
 
@@ -120,6 +123,7 @@ Im Panel _Information_ können Zugangsdaten im Debug für eine begrenzte Zeit un
 | :------------------ | :----------- |
 | API-Zugriff prüfen  | Zugriff auf die Icinga-API prüfen |
 | Aktualisiere Status | aktuellen Icinga-Status holen |
+| Experten-Bereich | Modul-Informationen, Ressourcenverbrauch |
 
 ## 6. Anhang
 
