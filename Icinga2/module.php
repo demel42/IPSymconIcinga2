@@ -5,12 +5,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';  // globale Funktionen
 require_once __DIR__ . '/../libs/local.php';   // lokale Funktionen
 
-class Icinga2 extends IPSModule
+class Icinga2 extends IPSModuleStrict
 {
     use Icinga2\StubsCommonLib;
     use Icinga2LocalLib;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -22,7 +22,7 @@ class Icinga2 extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -54,15 +54,15 @@ class Icinga2 extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    public function Destroy()
+    public function Destroy(): void
     {
         if (IPS_InstanceExists($this->InstanceID) == false) {
-            $this->CleanupHook();
+            $this->CommonCleanupHook();
         }
         parent::Destroy();
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -92,7 +92,7 @@ class Icinga2 extends IPSModule
         return $r;
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -149,13 +149,13 @@ class Icinga2 extends IPSModule
         if (IPS_GetKernelRunlevel() == KR_READY) {
             $hook = $this->ReadPropertyString('hook');
             if ($hook != '') {
-                $this->RegisterHook($hook);
+                $this->CommonRegisterHook($hook);
             }
             $this->SetUpdateInterval();
         }
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -167,14 +167,14 @@ class Icinga2 extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($tstamp, $senderID, $message, $data)
+    public function MessageSink(int $tstamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($tstamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
             $hook = $this->ReadPropertyString('hook');
             if ($hook != '') {
-                $this->RegisterHook($hook);
+                $this->CommonRegisterHook($hook);
             }
             $module_disable = $this->ReadPropertyBoolean('module_disable');
             if ($module_disable == false) {
@@ -183,7 +183,7 @@ class Icinga2 extends IPSModule
         }
     }
 
-    private function SetUpdateInterval()
+    private function SetUpdateInterval(): void
     {
         $sec = $this->ReadPropertyInteger('update_interval');
         $msec = $sec > 0 ? $sec * 1000 : 0;
@@ -361,7 +361,7 @@ class Icinga2 extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -376,7 +376,7 @@ class Icinga2 extends IPSModule
         }
     }
 
-    private function UpdateStatus()
+    private function UpdateStatus(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -421,7 +421,7 @@ class Icinga2 extends IPSModule
         $this->MaintainStatus($statuscode ? $statuscode : IS_ACTIVE);
     }
 
-    private function VerifyAccess()
+    private function VerifyAccess(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -637,7 +637,7 @@ class Icinga2 extends IPSModule
     }
 
     // Meldungen seit $counter, false bei Fehler (z. B. Ringpuffer übergelaufen, Neustart)
-    private function GetSnapshotChanges(int $counter)
+    private function GetSnapshotChanges(int $counter): false|array
     {
         if (function_exists('IPS_GetSnapshotChanges') == false) {
             return false;
@@ -971,7 +971,7 @@ class Icinga2 extends IPSModule
         return false;
     }
 
-    protected function ProcessHookData()
+    protected function ProcessHookData(): void
     {
         $hook_user = $this->ReadPropertyString('hook_user');
         $hook_password = $this->ReadPropertyString('hook_password');
@@ -1033,7 +1033,7 @@ class Icinga2 extends IPSModule
         die('File not found!');
     }
 
-    public function QueryObject(string $obj, string $query)
+    public function QueryObject(string $obj, string $query): string|false
     {
         $data = '';
         $statuscode = $this->do_HttpRequest('objects/' . $obj, '', json_decode($query), 'POST', $data);
@@ -1043,7 +1043,7 @@ class Icinga2 extends IPSModule
         return false;
     }
 
-    public function Query4Host(string $hosts)
+    public function Query4Host(string $hosts): string|false
     {
         if ($hosts != '') {
             $h = @json_decode($hosts, true);
@@ -1063,7 +1063,7 @@ class Icinga2 extends IPSModule
         return false;
     }
 
-    public function Query4Service(string $services, string $hosts)
+    public function Query4Service(string $services, string $hosts): string|false
     {
         if ($services != '') {
             $s = @json_decode($services, true);
