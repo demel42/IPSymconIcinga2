@@ -106,9 +106,9 @@ Das Ergebnis ist eine JSNO-Stuktur.
 | Port                    | integer | 5665         | Icinga-API-Port |
 | HTTPS verwenden         | boolean | true         | Zugriff auf Icinga per HTTPS |
 | API-Benutzer            | string  |              | Icinga-API-Benutzer |
-| API-Passwort            | string  |              | Passwort des API-Benutzer |
+| API-Passwort            | string  |              | Passwort des API-Benutzer; verdeckt, mit _einblenden_ lesbar |
 | Benutzer                | string  |              | optionaler Benutzer für den Zugriff auf den WebHook (dringend empfohlen, ohne Benutzer/Passwort ist der WebHook ungeschützt; das Formular weist dann oben, direkt unter der Titelzeile, darauf hin). In den Icinga-Kommandos als `webhook_user`/`webhook_password` angeben |
-| Passwort                | string  |              | Passwort des WebHook-Benutzers |
+| Passwort                | string  |              | Passwort des WebHook-Benutzers; verdeckt, mit _einblenden_ lesbar |
 | Check-Script            | string  |              | optionales Script für eigene Checks |
 | Notify-Script           | string  |              | Script für die Abarbeitung von Icinga-Benachrichtigungen |
 | Event-Script            | string  |              | Script für die Abarbeitung von Icinga-Ereignissen |
@@ -117,7 +117,7 @@ Das Ergebnis ist eine JSNO-Stuktur.
 _Darstellungen statt Variablenprofilen_ (ab Symcon 9.0): die Variablen mit Standardprofilen (`~UnixTimestamp`) erhalten statt des Variablenprofils eine passende Darstellung.
 Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
 
-Im Panel _Protokollierung und Debug_ können Zugangsdaten im Debug für eine begrenzte Zeit unmaskiert angezeigt werden (_Geheimnisse im Debug anzeigen_); standardmäßig werden sie durch `***` ersetzt.
+Im Panel _Protokollierung und Debug_ können Zugangsdaten im Debug für eine begrenzte Zeit unmaskiert angezeigt werden (_Geheimnisse im Debug anzeigen_); standardmäßig werden sie durch `***` ersetzt. Dort stehen auch die Schaltflächen „Modul-Informationen“ und „Ressourcenverbrauch“.
 
 #### Schaltflächen
 
@@ -125,7 +125,6 @@ Im Panel _Protokollierung und Debug_ können Zugangsdaten im Debug für eine beg
 | :------------------ | :----------- |
 | API-Zugriff prüfen  | Zugriff auf die Icinga-API prüfen |
 | Aktualisiere Status | aktuellen Icinga-Status holen |
-| Experten-Bereich | Modul-Informationen, Ressourcenverbrauch |
 
 ## 6. Anhang
 

@@ -1,5 +1,15 @@
 # Versions-Historie
 
+- 2.1 @ 21.12.2026 11:57
+  - Änderung: Konfigurationsformular
+    - API-Passwort und WebHook-Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar (bisher im Klartext)
+    - „Modul-Informationen“ und „Ressourcenverbrauch“ jetzt im Panel „Protokollierung und Debug“; der Experten-Bereich entfällt
+    - Auswahlfelder für die Scripte breiter (der Pfad wurde abgeschnitten)
+  - update submodule CommonStubs
+    - Formular: verdecktes Feld mit _einblenden_/_ausblenden_
+    - Formular: Modul-Informationen und Ressourcenverbrauch im Panel „Protokollierung und Debug“
+    - Formular: Beschriftung „Geheimnisse wieder ausblenden“
+
 - 2.0 @ 20.12.2026 13:33
   - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
     - die Statusvariablen sind schreibgeschützt, `SetValue()` aus eigenen Skripten ist nicht mehr möglich

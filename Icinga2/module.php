@@ -239,11 +239,7 @@ class Icinga2 extends IPSModuleStrict
                     'name'    => 'user',
                     'caption' => 'API-User'
                 ],
-                [
-                    'type'    => 'ValidationTextBox',
-                    'name'    => 'password',
-                    'caption' => 'API-Password'
-                ],
+                $this->GetSecretFormItem('password', 'API-Password'),
             ],
             'caption' => 'Access configuration',
         ];
@@ -261,27 +257,26 @@ class Icinga2 extends IPSModuleStrict
                     'name'    => 'hook_user',
                     'caption' => 'User'
                 ],
-                [
-                    'type'    => 'ValidationTextBox',
-                    'name'    => 'hook_password',
-                    'caption' => 'Password'
-                ],
+                $this->GetSecretFormItem('hook_password', 'Password'),
                 [
                     'type'    => 'Label',
                     'caption' => 'script for webhook to use for ...'
                 ],
                 [
                     'type'    => 'SelectScript',
+                    'width'   => '525px',
                     'name'    => 'check_script',
                     'caption' => ' ... "check"'
                 ],
                 [
                     'type'    => 'SelectScript',
+                    'width'   => '525px',
                     'name'    => 'event_script',
                     'caption' => ' ... "event"'
                 ],
                 [
                     'type'    => 'SelectScript',
+                    'width'   => '525px',
                     'name'    => 'notify_script',
                     'caption' => ' ... "notify"'
                 ],
@@ -327,15 +322,6 @@ class Icinga2 extends IPSModuleStrict
             'type'    => 'Button',
             'caption' => 'Update status',
             'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "UpdateStatus", "");',
-        ];
-
-        $formActions[] = [
-            'type'     => 'ExpansionPanel',
-            'caption'  => 'Expert area',
-            'expanded' => false,
-            'items'    => [
-                $this->GetInformationFormItem(),
-            ],
         ];
 
         $formActions[] = $this->GetReferencesFormAction();
@@ -723,7 +709,7 @@ class Icinga2 extends IPSModuleStrict
             $this->SetBuffer('snapshot', '');
         } else {
             $dif = $now - $tstamp;
-            // nach einem Neustart von IP-Symcon beginnt die Meldungsnummer neu
+            // nach einem Neustart von Symcon beginnt die Meldungsnummer neu
             if ($old_counter !== false && $counter >= $old_counter && $dif > 0) {
                 $n_messages = $counter - $old_counter;
                 $mps = floor($n_messages / $dif * 100) / 100;
