@@ -1,5 +1,9 @@
 # Versions-Historie
 
+- 2.1.1 @ 23.12.2026 14:46
+  - Fix: Größe der Anfragen an den WebHook begrenzt (256 KB)
+  - Änderung: Anfragedaten im Debug maskiert
+
 - 2.1 @ 21.12.2026 11:57
   - Änderung: Konfigurationsformular
     - API-Passwort und WebHook-Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar (bisher im Klartext)

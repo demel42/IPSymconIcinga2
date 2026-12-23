@@ -10,6 +10,9 @@ class Icinga2 extends IPSModuleStrict
     use Icinga2\StubsCommonLib;
     use Icinga2LocalLib;
 
+    // höchstens so viele Bytes nimmt der WebHook an
+    private static $hook_maxlen = 262144;
+
     public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
@@ -638,7 +641,7 @@ class Icinga2 extends IPSModuleStrict
 
     protected function PerformCheck($jdata)
     {
-        $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
+        $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata, [$this->ReadPropertyString('hook_password')], ['webhook_user', 'webhook_password']), 0);
 
         $check_script = $this->ReadPropertyInteger('check_script');
         if (IPS_ScriptExists($check_script)) {
@@ -925,7 +928,7 @@ class Icinga2 extends IPSModuleStrict
 
     protected function ProcessEvent($jdata)
     {
-        $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
+        $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata, [$this->ReadPropertyString('hook_password')], ['webhook_user', 'webhook_password']), 0);
 
         $event_script = $this->ReadPropertyInteger('event_script');
         if (IPS_ScriptExists($event_script)) {
@@ -942,7 +945,7 @@ class Icinga2 extends IPSModuleStrict
 
     protected function SendNotification($jdata)
     {
-        $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
+        $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata, [$this->ReadPropertyString('hook_password')], ['webhook_user', 'webhook_password']), 0);
 
         $notify_script = $this->ReadPropertyInteger('notify_script');
         if (IPS_ScriptExists($notify_script)) {
@@ -969,6 +972,14 @@ class Icinga2 extends IPSModuleStrict
             $this->SendDebug(__FUNCTION__, 'instance is disabled', 0);
             http_response_code(503);
             die('Instance is disabled!');
+        }
+
+        // die Rohdaten nur bis knapp über die Grenze lesen (die POST-Felder hat Symcon schon zerlegt)
+        $raw = (string) file_get_contents('php://input', false, null, 0, self::$hook_maxlen + 1);
+        if (strlen($raw) > self::$hook_maxlen) {
+            $this->SendDebug(__FUNCTION__, 'data exceeds ' . self::$hook_maxlen . ' bytes', 0);
+            http_response_code(413);
+            die('Payload too large');
         }
 
         $uri = $_SERVER['REQUEST_URI'] ?? '';
