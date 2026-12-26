@@ -3,7 +3,7 @@
 		"de": {
 			"Icinga2": "Icinga2",
 
-			"__function__": "CheckConfiguration",
+			"__function: CheckConfiguration__": "",
 			"Username must be specified": "Benutzer muss angegeben sein",
 			"Password must be specified": "Passwort muss angegeben sein",
 			"Host must be specified": "Hostname muss angegeben sein",
@@ -45,7 +45,7 @@
 			"Verify API-access": "API-Zugriff prüfen",
 			"Update status": "Aktualisiere Status",
 
-			"__function__": "VerifyAccess",
+			"__function: VerifyAccess__": "",
 			"access ok": "Zugriff in Ordnung",
 			"access failed": "Zugriff fehlgeschlagen",
 			"invalid configuration": "ungültige Konfiguration",

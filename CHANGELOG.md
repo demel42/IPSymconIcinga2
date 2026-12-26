@@ -1,5 +1,13 @@
 # Versions-Historie
 
+- 2.1.2 @ 26.12.2026 14:28
+  - Neu: Hinweis im Formular, wenn der WebHook nicht registriert oder einer anderen Instanz zugeordnet ist
+  - interne Änderungen
+    - `curl_close()` entfernt (ohne Wirkung seit PHP 8.0)
+    - Übersetzungsdateien: eindeutige Gliederungs-Marker (gültiges JSON)
+  - update submodule CommonStubs
+    - Zuordnung des WebHooks prüfbar, Listen im Formular (Referenzen, Ressourcenverbrauch) 5 bis 20 Zeilen hoch
+
 - 2.1.1 @ 23.12.2026 14:46
   - Fix: Größe der Anfragen an den WebHook begrenzt (256 KB)
   - Änderung: Anfragedaten im Debug maskiert

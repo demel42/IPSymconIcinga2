@@ -114,7 +114,7 @@ Das Ergebnis ist eine JSNO-Stuktur.
 | Event-Script            | string  |              | Script für die Abarbeitung von Icinga-Ereignissen |
 | Aktualisiere Status ... | integer | 60           | Aktualisierungsintervall, Angabe in Sekunden |
 
-Anfragen an den WebHook über 256 KB werden mit HTTP 413 abgewiesen.
+Anfragen an den WebHook über 256 KB werden mit HTTP 413 abgewiesen. Ist der WebHook nicht registriert oder einer anderen Instanz zugeordnet, weist ein Hinweis oben im Formular darauf hin.
 
 _Darstellungen statt Variablenprofilen_ (ab Symcon 9.0): die Variablen mit Standardprofilen (`~UnixTimestamp`) erhalten statt des Variablenprofils eine passende Darstellung.
 Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
