@@ -1,5 +1,13 @@
 # Versions-Historie
 
+- 2.2 @ 29.12.2026 15:10
+  - Neu: Statusprüfung – Objekte (auf Wunsch mit allen untergeordneten Objekten) lassen sich ignorieren, z. B. eine Kategorie mit Test-Skripten und -Instanzen
+  - Fix: Statusprüfung – Verknüpfungen ohne Ziel wurden nicht erkannt
+  - Änderung: Vorgabe „kein Objekt“ für die Script-Auswahl neuer Instanzen (`OBJECTID_INVALID`)
+  - Fix: README – Typ der Script-Eigenschaften
+  - update submodule CommonStubs
+    - `MigrateGetVersion()`/`MigrateSetVersion()`, Konstanten `OBJECTID_INVALID`, `OBJECTID_MIN`, `OBJECTID_MAX`
+
 - 2.1.2 @ 26.12.2026 14:28
   - Neu: Hinweis im Formular, wenn der WebHook nicht registriert oder einer anderen Instanz zugeordnet ist
   - interne Änderungen

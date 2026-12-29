@@ -109,10 +109,14 @@ Das Ergebnis ist eine JSNO-Stuktur.
 | API-Passwort            | string  |              | Passwort des API-Benutzer; verdeckt, mit _einblenden_ lesbar |
 | Benutzer                | string  |              | optionaler Benutzer für den Zugriff auf den WebHook (dringend empfohlen, ohne Benutzer/Passwort ist der WebHook ungeschützt; das Formular weist dann oben, direkt unter der Titelzeile, darauf hin). In den Icinga-Kommandos als `webhook_user`/`webhook_password` angeben |
 | Passwort                | string  |              | Passwort des WebHook-Benutzers; verdeckt, mit _einblenden_ lesbar |
-| Check-Script            | string  |              | optionales Script für eigene Checks |
-| Notify-Script           | string  |              | Script für die Abarbeitung von Icinga-Benachrichtigungen |
-| Event-Script            | string  |              | Script für die Abarbeitung von Icinga-Ereignissen |
+| Check-Script            | integer |              | optionales Script für eigene Checks |
+| Notify-Script           | integer |              | Script für die Abarbeitung von Icinga-Benachrichtigungen |
+| Event-Script            | integer |              | Script für die Abarbeitung von Icinga-Ereignissen |
 | Aktualisiere Status ... | integer | 60           | Aktualisierungsintervall, Angabe in Sekunden |
+| Zu ignorierende Objekte | table   |              | Objekte, die bei der Statusprüfung nicht als Fehler zählen, siehe unten |
+
+Statusprüfung (Kommando _check_ mit `mode=status`, ohne eigenes Check-Script): gezählt werden Instanzen mit Fehlerstatus, fehlerhafte Skripte, Verknüpfungen ohne Ziel, Ereignisse ohne auslösende Variable und Objekte ohne übergeordnetes bzw. mit fehlendem untergeordneten Objekt; jeder dieser Fehler ergibt den Status _WARNING_.
+Unter _Statusprüfung_ → _Zu ignorierende Objekte_ lassen sich Objekte davon ausnehmen (Spalten _Objekt_ und _inklusive untergeordneter Objekte_), z. B. eine Kategorie mit Test-Skripten und -Instanzen. Die Gesamtzahlen bleiben davon unberührt; im Debug sind die ausgenommenen Objekte mit `=> ignored` gekennzeichnet.
 
 Anfragen an den WebHook über 256 KB werden mit HTTP 413 abgewiesen. Ist der WebHook nicht registriert oder einer anderen Instanz zugeordnet, weist ein Hinweis oben im Formular darauf hin.
 

@@ -41,9 +41,11 @@ class Icinga2 extends IPSModuleStrict
         $this->RegisterPropertyString('hook_user', '');
         $this->RegisterPropertyString('hook_password', '');
 
-        $this->RegisterPropertyInteger('check_script', 0);
-        $this->RegisterPropertyInteger('event_script', 0);
-        $this->RegisterPropertyInteger('notify_script', 0);
+        $this->RegisterPropertyInteger('check_script', OBJECTID_INVALID);
+        $this->RegisterPropertyInteger('event_script', OBJECTID_INVALID);
+        $this->RegisterPropertyInteger('notify_script', OBJECTID_INVALID);
+
+        $this->RegisterPropertyString('ignore_objects', json_encode([]));
 
         $this->RegisterPropertyInteger('update_interval', 60);
 
@@ -106,6 +108,12 @@ class Icinga2 extends IPSModuleStrict
 
         $propertyNames = ['check_script', 'event_script', 'notify_script'];
         $this->MaintainReferences($propertyNames);
+
+        foreach ($this->GetIgnoreObjects() as $obj) {
+            if ($this->IsValidID($obj['ObjectID'])) {
+                $this->RegisterReference($obj['ObjectID']);
+            }
+        }
 
         if ($this->CheckPrerequisites() != false) {
             $this->MaintainTimer('UpdateStatus', 0);
@@ -305,6 +313,46 @@ class Icinga2 extends IPSModuleStrict
             'caption' => 'Update interval',
             'minimum' => 0,
             'suffix'  => 'Seconds'
+        ];
+
+        $ignoreObjects = $this->GetIgnoreObjects();
+        $formElements[] = [
+            'type'     => 'ExpansionPanel',
+            'items'    => [
+                [
+                    'type'     => 'List',
+                    'name'     => 'ignore_objects',
+                    'rowCount' => $this->FormRowCount($ignoreObjects),
+                    'add'      => true,
+                    'delete'   => true,
+                    'columns'  => [
+                        [
+                            'caption' => 'Object',
+                            'name'    => 'ObjectID',
+                            'width'   => 'auto',
+                            'add'     => OBJECTID_INVALID,
+                            'edit'    => [
+                                'type' => 'SelectObject',
+                            ],
+                        ],
+                        [
+                            'caption' => 'including children',
+                            'name'    => 'with_childs',
+                            'width'   => '200px',
+                            'add'     => false,
+                            'edit'    => [
+                                'type' => 'CheckBox',
+                            ],
+                        ],
+                    ],
+                    'caption' => 'Objects to be ignored',
+                ],
+                [
+                    'type'    => 'Label',
+                    'caption' => 'Ignored objects do not count as errors in the status check (instances, scripts, links, events, objects)',
+                ],
+            ],
+            'caption'  => 'Status check',
         ];
 
         $formElements[] = $this->GetPresentationFormItem();
@@ -648,6 +696,51 @@ class Icinga2 extends IPSModuleStrict
         return $snapshot;
     }
 
+    // Liste "ignore_objects" (ObjectID, with_childs)
+    private function GetIgnoreObjects(): array
+    {
+        $list = @json_decode((string) $this->ReadPropertyString('ignore_objects'), true);
+        if (is_array($list) == false) {
+            return [];
+        }
+        $objs = [];
+        foreach ($list as $obj) {
+            $objs[] = [
+                'ObjectID'    => (int) ($obj['ObjectID'] ?? OBJECTID_INVALID),
+                'with_childs' => (bool) ($obj['with_childs'] ?? false),
+            ];
+        }
+        return $objs;
+    }
+
+    // bei der Statusprüfung zu ignorierende Objekt-IDs (als Schlüssel), ggfs. mit allen untergeordneten Objekten
+    private function GetIgnoredObjectIDs(): array
+    {
+        $ids = [];
+        foreach ($this->GetIgnoreObjects() as $obj) {
+            $oid = $obj['ObjectID'];
+            if ($this->IsValidID($oid) == false || IPS_ObjectExists($oid) == false) {
+                continue;
+            }
+            $ids[$oid] = true;
+            if ($obj['with_childs']) {
+                $this->AddChildrenIDs($oid, $ids);
+            }
+        }
+        return $ids;
+    }
+
+    private function AddChildrenIDs(int $oid, array &$ids): void
+    {
+        foreach (IPS_GetChildrenIDs($oid) as $cid) {
+            if (isset($ids[$cid])) {
+                continue;
+            }
+            $ids[$cid] = true;
+            $this->AddChildrenIDs($cid, $ids);
+        }
+    }
+
     protected function PerformCheck($jdata)
     {
         $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata, [$this->ReadPropertyString('hook_password')], ['webhook_user', 'webhook_password']), 0);
@@ -772,6 +865,9 @@ class Icinga2 extends IPSModuleStrict
             }
         }
 
+        $ignoredIDs = $this->GetIgnoredObjectIDs();
+        $this->SendDebug(__FUNCTION__, 'ignored objects=' . count($ignoredIDs), 0);
+
         $instanceList = IPS_GetInstanceList();
         $instanceCount = count($instanceList);
         $instanceError = 0;
@@ -781,8 +877,12 @@ class Icinga2 extends IPSModuleStrict
             if ($instanceStatus <= IS_NOTCREATED) {
                 continue;
             }
-            $instanceError++;
             $loc = IPS_GetLocation($id);
+            if (isset($ignoredIDs[$id])) {
+                $this->SendDebug(__FUNCTION__, 'instance=' . $loc . ', status=' . $instanceStatus . ' => ignored', 0);
+                continue;
+            }
+            $instanceError++;
             $this->SendDebug(__FUNCTION__, 'instance=' . $loc . ', status=' . $instanceStatus, 0);
         }
 
@@ -794,8 +894,12 @@ class Icinga2 extends IPSModuleStrict
             if ($script['ScriptIsBroken'] == false) {
                 continue;
             }
-            $scriptError++;
             $loc = IPS_GetLocation($id);
+            if (isset($ignoredIDs[$id])) {
+                $this->SendDebug(__FUNCTION__, 'script=' . $loc . ', status=broken => ignored', 0);
+                continue;
+            }
+            $scriptError++;
             $this->SendDebug(__FUNCTION__, 'script=' . $loc . ', status=broken', 0);
         }
 
@@ -818,8 +922,12 @@ class Icinga2 extends IPSModuleStrict
             if ($ok) {
                 continue;
             }
-            $objectError++;
             $loc = IPS_GetLocation($id);
+            if (isset($ignoredIDs[$id])) {
+                $this->SendDebug(__FUNCTION__, 'object=' . $loc . ', status=parent/children missing => ignored', 0);
+                continue;
+            }
+            $objectError++;
             $this->SendDebug(__FUNCTION__, 'object=' . $loc . ', status=parent/children missing', 0);
         }
 
@@ -828,10 +936,16 @@ class Icinga2 extends IPSModuleStrict
         $linkError = 0;
         foreach ($linkList as $id) {
             $link = IPS_GetLink($id);
-            if (IPS_ObjectExists($link['LinkID'])) {
+            if (IPS_ObjectExists($link['TargetID'])) {
+                continue;
+            }
+            $loc = IPS_GetLocation($id);
+            if (isset($ignoredIDs[$id])) {
+                $this->SendDebug(__FUNCTION__, 'link=' . $loc . ', status=target missing => ignored', 0);
                 continue;
             }
             $linkError++;
+            $this->SendDebug(__FUNCTION__, 'link=' . $loc . ', status=target missing', 0);
         }
 
         $eventList = IPS_GetEventList();
@@ -849,7 +963,11 @@ class Icinga2 extends IPSModuleStrict
                 continue;
             }
             $loc = IPS_GetLocation($id);
-            $this->SendDebug(__FUNCTION__, 'script=' . $loc . ', status=object missing', 0);
+            if (isset($ignoredIDs[$id])) {
+                $this->SendDebug(__FUNCTION__, 'event=' . $loc . ', status=object missing => ignored', 0);
+                continue;
+            }
+            $this->SendDebug(__FUNCTION__, 'event=' . $loc . ', status=object missing', 0);
             $eventError++;
         }
 

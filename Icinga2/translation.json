@@ -30,6 +30,12 @@
 			" ... \"event\"": " ... \"event\"",
 			" ... \"notify\"": " ... \"notify\"",
 			"Update interval": "Aktualisierungsintervall",
+			"Status check": "Statusprüfung",
+			"Objects to be ignored": "Zu ignorierende Objekte",
+			"Object": "Objekt",
+			"including children": "inklusive untergeordneter Objekte",
+			"Ignored objects do not count as errors in the status check (instances, scripts, links, events, objects)":
+				"Ignorierte Objekte zählen bei der Statusprüfung nicht als Fehler (Instanzen, Skripte, Verknüpfungen, Ereignisse, Objekte)",
 			"Seconds": "Sekunden",
 
 			"__variables__": "",
