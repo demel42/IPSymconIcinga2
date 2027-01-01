@@ -118,18 +118,21 @@ class Icinga2 extends IPSModuleStrict
         if ($this->CheckPrerequisites() != false) {
             $this->MaintainTimer('UpdateStatus', 0);
             $this->MaintainStatus(self::$IS_INVALIDPREREQUISITES);
+            $this->MaintainHook(false);
             return;
         }
 
         if ($this->CheckUpdate() != false) {
             $this->MaintainTimer('UpdateStatus', 0);
             $this->MaintainStatus(self::$IS_UPDATEUNCOMPLETED);
+            $this->MaintainHook(false);
             return;
         }
 
         if ($this->CheckConfiguration() != false) {
             $this->MaintainTimer('UpdateStatus', 0);
             $this->MaintainStatus(self::$IS_INVALIDCONFIG);
+            $this->MaintainHook(false);
             return;
         }
 
@@ -152,16 +155,15 @@ class Icinga2 extends IPSModuleStrict
         if ($module_disable) {
             $this->MaintainTimer('UpdateStatus', 0);
             $this->MaintainStatus(IS_INACTIVE);
+            $this->MaintainHook(false);
             return;
         }
 
         $this->MaintainStatus(IS_ACTIVE);
 
+        $this->MaintainHook(true);
+
         if (IPS_GetKernelRunlevel() == KR_READY) {
-            $hook = $this->ReadPropertyString('hook');
-            if ($hook != '') {
-                $this->CommonRegisterHook($hook);
-            }
             $this->SetUpdateInterval();
         }
     }
@@ -183,10 +185,7 @@ class Icinga2 extends IPSModuleStrict
         parent::MessageSink($tstamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $hook = $this->ReadPropertyString('hook');
-            if ($hook != '') {
-                $this->CommonRegisterHook($hook);
-            }
+            $this->MaintainHook($this->GetBuffer('HookActive') == 'true');
             $module_disable = $this->ReadPropertyBoolean('module_disable');
             if ($module_disable == false) {
                 $this->SetUpdateInterval();
@@ -199,6 +198,16 @@ class Icinga2 extends IPSModuleStrict
         $sec = $this->ReadPropertyInteger('update_interval');
         $msec = $sec > 0 ? $sec * 1000 : 0;
         $this->MaintainTimer('UpdateStatus', $msec);
+    }
+
+    // WebHook registrieren bzw. abmelden; vor KR_READY nur vormerken, MessageSink() holt es dann nach.
+    //   Ein zuvor registrierter, inzwischen geänderter Hook wird dabei abgemeldet (CommonMaintainHook())
+    private function MaintainHook(bool $active): void
+    {
+        $this->SetBuffer('HookActive', $active ? 'true' : 'false');
+        if (IPS_GetKernelRunlevel() == KR_READY) {
+            $this->CommonMaintainHook($active ? $this->ReadPropertyString('hook') : '');
+        }
     }
 
     private function GetFormElements()

@@ -1,5 +1,13 @@
 # Versions-Historie
 
+- 2.2.1 @ 01.01.2027 13:46
+  - Änderung: nach Änderung des Webhook-Pfads wird der bisherige WebHook abgemeldet; bei deaktivierter oder fehlerhaft konfigurierter Instanz ist der WebHook nicht registriert
+  - update submodule CommonStubs
+    - Übersetzung: Schaltfläche „Update abschließen“
+    - nur noch IPSModuleStrict
+    - CommonMaintainHook(): Pflege des WebHooks inkl. Abmelden des vorherigen
+    - Fix: Maskierung in Debug-Ausgaben
+
 - 2.2 @ 29.12.2026 15:10
   - Neu: Statusprüfung – Objekte (auf Wunsch mit allen untergeordneten Objekten) lassen sich ignorieren, z. B. eine Kategorie mit Test-Skripten und -Instanzen
   - Fix: Statusprüfung – Verknüpfungen ohne Ziel wurden nicht erkannt
